@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import Image from "next/image";
 import Link from "next/link";
+import styles from "./login.module.css";
 
 const getDashboardPath = (role: string) =>
   role === "owner" ? "/owner/dashboard" :
@@ -87,38 +88,38 @@ export default function LoginPage() {
 
   if (checking) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-500">Memeriksa sesi login...</p>
+      <main className={styles.loadingPage}>
+        <p className={styles.loadingText}>Memeriksa sesi login...</p>
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl sm:p-10">
+    <main className={styles.page}>
+      <div className={styles.card}>
 
-        <div className="mb-8 text-center">
+        <div className={styles.heading}>
           <Link href="/">
             <Image src="/svara.png" alt="SVARA" width={150} height={50}
-              priority className="mx-auto h-10 w-auto" />
+              priority className={styles.logo} />
           </Link>
-          <h1 className="mt-7 text-3xl font-extrabold text-slate-900">
+          <h1 className={styles.title}>
             Welcome Back
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className={styles.subtitle}>
             Silakan masuk ke akun SVARA Anda.
           </p>
         </div>
 
         {error && (
-          <div className="mb-5 rounded-xl bg-red-50 p-3 text-sm text-red-600">
+          <div className={styles.error}>
             {error}
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className={styles.form}>
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-semibold">
+            <label htmlFor="email" className={styles.label}>
               Email
             </label>
             <input
@@ -129,15 +130,15 @@ export default function LoginPage() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="email@example.com"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className={styles.input}
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-semibold">
+            <label htmlFor="password" className={styles.label}>
               Password
             </label>
-            <div className="relative">
+            <div className={styles.passwordField}>
               <input
                 id="password"
                 type={show ? "text" : "password"}
@@ -146,12 +147,12 @@ export default function LoginPage() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="Masukkan password"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-16 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className={`${styles.input} ${styles.passwordInput}`}
               />
               <button
                 type="button"
                 onClick={() => setShow(!show)}
-                className="absolute right-4 top-3 text-sm font-semibold text-blue-600"
+                className={styles.showPassword}
               >
                 {show ? "Sembunyi" : "Lihat"}
               </button>
@@ -161,17 +162,17 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-blue-600 py-3.5 font-bold text-white transition hover:bg-blue-700 disabled:opacity-60"
+            className={styles.submitButton}
           >
             {loading ? "Memproses..." : "Sign In →"}
           </button>
         </form>
 
-        <div className="mt-7 border-t border-slate-100 pt-6 text-center">
-          <Link href="/" className="text-sm font-semibold text-blue-600 hover:underline">
+        <div className={styles.footer}>
+          <Link href="/" className={styles.backLink}>
             ← Kembali ke Homepage
           </Link>
-          <p className="mt-5 text-xs text-slate-400">
+          <p className={styles.copyright}>
             © {new Date().getFullYear()} SVARA INNOVATION
           </p>
         </div>
