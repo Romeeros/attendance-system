@@ -1,0 +1,60 @@
+.page {
+  min-height: 100vh;
+  background: #f2f4f9;
+  color: #1e293b;
+  font-family: var(--font-body), sans-serif;
+}
+
+.dashboard { padding-bottom: 4rem; }
+
+.displayFont {
+  font-family: var(--font-display), sans-serif;
+}
+
+.card {
+  padding: 1.5rem;
+  border: 1px solid rgb(226 232 240 / 70%);
+  border-radius: 1rem;
+  background: white;
+}
+
+.input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  outline: none;
+  background: white;
+  color: #1e293b;
+  font-size: 1rem;
+}
+
+.input::placeholder { color: #94a3b8; }
+.input:focus { border-color: #0e1a3a; box-shadow: 0 0 0 2px rgb(14 26 58 / 9%); }
+
+.primaryButton {
+  display: inline-flex;
+  width: 100%;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-inline: 1.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #0e1a3a;
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.primaryButton:hover { background: #1a2a5a; }
+.primaryButton:disabled { cursor: not-allowed; opacity: 0.4; }
+
+@media (min-width: 640px) {
+  .card { padding: 1.75rem; }
+  .input { font-size: 0.875rem; }
+}
