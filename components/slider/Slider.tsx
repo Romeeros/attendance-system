@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import styles from "./slider.module.css";
 
@@ -8,9 +11,11 @@ const logos = [
 ];
 
 export default function Slider() {
+  const [paused, setPaused] = useState(false);
+
   return (
     <section aria-label="Logo SVARA Innovation" className={styles.section}>
-      <div className={styles.track}>
+      <div className={`${styles.track} ${paused ? styles.paused : ""}`}>
         {[0, 1].map((copy) => (
           <div className={styles.group} key={copy} aria-hidden={copy === 1}>
             {logos.map((logo, index) => (
@@ -28,6 +33,14 @@ export default function Slider() {
           </div>
         ))}
       </div>
+      <button
+        type="button"
+        className={styles.pauseButton}
+        onClick={() => setPaused((current) => !current)}
+        aria-pressed={paused}
+      >
+        {paused ? "Lanjutkan" : "Jeda"}
+      </button>
     </section>
   );
 }

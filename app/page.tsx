@@ -16,13 +16,13 @@ const features = [
     number: "02",
     title: "Verifikasi Lokasi GPS",
     description:
-      "Pastikan karyawan melakukan presensi sesuai dengan lokasi kantor yang telah ditentukan.",
+      "Sertakan koordinat lokasi saat karyawan melakukan presensi.",
     icon: "📍",
     color: styles.cyanIcon,
   },
   {
     number: "03",
-    title: "Laporan Real-Time",
+    title: "Laporan Kehadiran",
     description:
       "Pantau data kehadiran, keterlambatan, dan aktivitas karyawan melalui laporan terpusat.",
     icon: "📊",
@@ -34,15 +34,15 @@ const features = [
     description:
       "Kelola karyawan dan aktivitas berbagai divisi dalam satu sistem terintegrasi.",
     icon: "🏢",
-    color: styles.purpleIcon,
+    color: styles.amberIcon,
   },
 ];
 
 const statistics = [
-  { value: "Real-Time", label: "Monitoring Kehadiran" },
-  { value: "GPS", label: "Verifikasi Lokasi" },
-  { value: "Secure", label: "Keamanan Data" },
-  { value: "Integrated", label: "Sistem Terpusat" },
+  { value: "Foto", label: "Presensi langsung" },
+  { value: "GPS", label: "Validasi lokasi" },
+  { value: "Approval", label: "Tinjau pengajuan" },
+  { value: "Laporan", label: "Aktivitas tim" },
 ];
 
 const highlights = ["Verifikasi Selfie", "Lokasi GPS", "Laporan Digital"];
@@ -51,13 +51,11 @@ export default function Home() {
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
-        <div className={styles.glowRight} />
-        <div className={styles.glowLeft} />
         <div className={styles.heroGrid}>
           <div className={styles.heroCopy}>
             <div className={styles.eyebrow}>
               <span className={styles.eyebrowDot} />
-              <span>SMART ATTENDANCE SYSTEM</span>
+              <span>SISTEM PRESENSI SVARA</span>
             </div>
             <h1 className={styles.heroTitle}>
               Pantau Kehadiran
@@ -66,8 +64,8 @@ export default function Home() {
             </h1>
             <p className={styles.heroDescription}>
               Tingkatkan disiplin dan produktivitas perusahaan dengan sistem
-              absensi digital yang dilengkapi verifikasi wajah, GPS, approval,
-              dan monitoring dalam satu platform.
+              absensi digital yang mencatat foto, koordinat GPS, approval, dan
+              ringkasan aktivitas tim dalam satu platform.
             </p>
             <div className={styles.highlights}>
               {highlights.map((item) => (
@@ -79,10 +77,13 @@ export default function Home() {
             </div>
             <div className={styles.actions}>
               <Link href="/login" className={styles.primaryButton}>
-                Mulai Sekarang <span className={styles.arrow}>→</span>
+                Masuk ke akun
+                <span className={styles.arrow} aria-hidden="true">
+                  →
+                </span>
               </Link>
               <Link href="#fitur" className={styles.secondaryButton}>
-                Pelajari Fitur <span>↓</span>
+                Jelajahi fitur <span aria-hidden="true">↓</span>
               </Link>
             </div>
             <p className={styles.caption}>
@@ -105,13 +106,13 @@ export default function Home() {
             <div className={styles.floatingCard}>
               <span className={styles.floatingCheck}>✓</span>
               <div>
-                <p className={styles.floatingLabel}>Sistem Presensi</p>
-                <p className={styles.floatingTitle}>Lebih Praktis &amp; Aman</p>
+                <p className={styles.floatingLabel}>Panel perusahaan</p>
+                <p className={styles.floatingTitle}>Pantau kehadiran tim</p>
               </div>
             </div>
             <div className={styles.floatingBadge}>
-              <p className={styles.floatingLabel}>Technology</p>
-              <p className={styles.badgeTitle}>Smart &amp; Integrated</p>
+              <p className={styles.floatingLabel}>Alur kerja</p>
+              <p className={styles.badgeTitle}>Presensi sampai laporan</p>
             </div>
           </div>
         </div>
@@ -119,10 +120,10 @@ export default function Home() {
 
       <section className={styles.statistics} aria-label="Keunggulan sistem">
         <div className={styles.statisticsGrid}>
-          {statistics.map((item, index) => (
+          {statistics.map((item) => (
             <div
               key={item.label}
-              className={`${styles.statistic} ${index ? styles.statisticDivider : ""}`}
+              className={styles.statistic}
             >
               <h2>{item.value}</h2>
               <p>{item.label}</p>
@@ -146,18 +147,20 @@ export default function Home() {
               transparan, dan terintegrasi untuk perusahaan.
             </p>
           </div>
-          <div className={styles.featureGrid}>
+          <div className={styles.featureList}>
             {features.map((feature) => (
-              <article className={styles.featureCard} key={feature.number}>
-                <div className={styles.featureTop}>
-                  <span className={`${styles.featureIcon} ${feature.color}`}>
-                    {feature.icon}
-                  </span>
+              <article className={styles.featureRow} key={feature.number}>
+                <span
+                  className={`${styles.featureIcon} ${feature.color}`}
+                  aria-hidden="true"
+                >
+                  {feature.icon}
+                </span>
+                <div className={styles.featureCopy}>
                   <span className={styles.featureNumber}>{feature.number}</span>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.description}</p>
                 </div>
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
-                <span className={styles.featureAccent} />
               </article>
             ))}
           </div>
@@ -166,20 +169,20 @@ export default function Home() {
 
       <section className={styles.ctaSection}>
         <div className={styles.ctaBox}>
-          <div className={styles.ctaRingRight} />
-          <div className={styles.ctaRingLeft} />
           <div className={styles.ctaContent}>
-            <span className={styles.ctaEyebrow}>SVARA ATTENDANCE SYSTEM</span>
+            <span className={styles.ctaEyebrow}>
+              SVARA · PRESENSI DAN AKTIVITAS TIM
+            </span>
             <h2>
-              Kelola Kehadiran Menjadi
-              <span>Lebih Mudah dan Efisien.</span>
+              Mulai dari kehadiran
+              <span>sampai aktivitas tim.</span>
             </h2>
             <p>
-              Mulai gunakan sistem absensi digital untuk mendukung pengelolaan
-              karyawan yang lebih terorganisir.
+              Catat presensi, tinjau pengajuan, dan lihat ringkasan pekerjaan
+              tim dalam satu tempat.
             </p>
             <Link href="/login" className={styles.ctaButton}>
-              Masuk ke Sistem <span>→</span>
+              Buka sistem <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>
@@ -191,7 +194,9 @@ export default function Home() {
             <h2>SVARA<span>.</span></h2>
             <p>Smart Attendance Management System</p>
           </div>
-          <p>© {new Date().getFullYear()} SVARA INNOVATION. Hak Cipta Dilindungi.</p>
+          <p>
+            © {new Date().getFullYear()} SVARA INNOVATION. Hak cipta dilindungi.
+          </p>
         </div>
       </footer>
     </main>
