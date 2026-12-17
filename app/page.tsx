@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import Slider from "@/components/slider/Slider";
 import styles from "./page.module.css";
 
@@ -50,6 +51,7 @@ const highlights = ["Verifikasi Selfie", "Lokasi GPS", "Laporan Digital"];
 export default function Home() {
   return (
     <main className={styles.page}>
+      <Navbar />
       <section className={styles.hero}>
         <div className={styles.heroGrid}>
           <div className={styles.heroCopy}>

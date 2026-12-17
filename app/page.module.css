@@ -6,16 +6,27 @@
   --amber: #ec9a43;
   --muted: #617583;
   min-height: 100vh;
-  overflow: hidden;
+  overflow-x: clip;
   color: var(--ink);
-  background: #fbfdfd;
+  background-color: #effaff;
+  background-image: url("/background/bgutamapc.png");
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-size: cover;
   font-family: Arial, Helvetica, sans-serif;
 }
 
 .hero {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(120deg, #f5fbff 0%, #f9fcfa 58%, #f2faf6 100%);
+  background: linear-gradient(
+    120deg,
+    rgb(255 255 255 / 68%) 0%,
+    rgb(249 252 250 / 55%) 58%,
+    rgb(242 250 246 / 64%) 100%
+  );
+  backdrop-filter: blur(7px);
 }
 
 .heroGrid {
@@ -263,7 +274,8 @@
 
 .statistics {
   border-block: 1px solid #dceae8;
-  background: white;
+  background: rgb(255 255 255 / 76%);
+  backdrop-filter: blur(10px);
 }
 
 .statisticsGrid {
@@ -298,7 +310,8 @@
 
 .featuresSection {
   padding: 6.5rem 2rem 7rem;
-  background: #f5f9f7;
+  background: rgb(248 252 251 / 60%);
+  backdrop-filter: blur(8px);
 }
 
 .container {
@@ -343,15 +356,19 @@
 .featureList {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 3.5rem;
+  gap: 1rem 1.25rem;
 }
 
 .featureRow {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
-  padding: 1.5rem 0;
-  border-top: 1px solid #cdded9;
+  padding: 1.35rem;
+  border: 1px solid rgb(255 255 255 / 85%);
+  border-radius: 1.1rem;
+  background: rgb(255 255 255 / 76%);
+  box-shadow: 0 12px 28px rgb(27 83 104 / 7%);
+  backdrop-filter: blur(10px);
 }
 
 .featureIcon {
@@ -394,7 +411,8 @@
 
 .ctaSection {
   padding: 0 2rem 6rem;
-  background: #f5f9f7;
+  background: rgb(248 252 251 / 60%);
+  backdrop-filter: blur(8px);
 }
 
 .ctaBox {
@@ -470,7 +488,8 @@
 
 .footer {
   border-top: 1px solid #dceae8;
-  background: white;
+  background: rgb(255 255 255 / 86%);
+  backdrop-filter: blur(10px);
   padding: 1.8rem 2rem;
 }
 
@@ -517,6 +536,13 @@
 }
 
 @media (max-width: 719px) {
+  .page {
+    background-image: url("/background/bgutamahp.png");
+    background-attachment: fixed;
+    background-position: center top;
+    background-size: cover;
+  }
+
   .heroGrid {
     min-height: 0;
     gap: 3rem;

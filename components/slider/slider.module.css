@@ -1,8 +1,9 @@
 .section {
   position: relative;
   overflow: hidden;
-  border-block: 1px solid rgb(219 234 254 / 80%);
-  background: rgb(255 255 255 / 88%);
+  border-block: 1px solid rgb(219 234 254 / 55%);
+  background: rgb(255 255 255 / 62%);
+  backdrop-filter: blur(9px);
   padding: 1.25rem 0;
 }
 
@@ -18,12 +19,12 @@
 
 .section::before {
   left: 0;
-  background: linear-gradient(to right, #fff, transparent);
+  background: linear-gradient(to right, rgb(255 255 255 / 75%), transparent);
 }
 
 .section::after {
   right: 0;
-  background: linear-gradient(to left, #fff, transparent);
+  background: linear-gradient(to left, rgb(255 255 255 / 75%), transparent);
 }
 
 .track {
