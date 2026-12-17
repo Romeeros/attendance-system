@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import EmployeeHeader from "@/components/employees/EmployeeHeader";
+import dashboardHeroStyles from "@/components/shared/DashboardHero.module.css";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 
 import {
@@ -994,23 +995,25 @@ export default function DashboardPage() {
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-8">
         {/* ================= HERO ================= */}
 
-        <section className="rounded-[28px] bg-[#0E1A3A] p-6 text-white sm:p-10">
+        <section
+          className={`${dashboardHeroStyles.hero} rounded-[28px] p-6 text-slate-900 sm:p-10`}
+        >
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
             <div>
-              <p className="text-sm capitalize text-slate-300">{todayLabel}</p>
+              <p className="text-sm capitalize text-slate-700">{todayLabel}</p>
 
               <h2
-                className={`${D} mt-2 text-3xl font-semibold capitalize leading-tight sm:text-5xl`}
+                className={`${D} mt-2 text-3xl font-semibold capitalize leading-tight text-slate-900 sm:text-5xl`}
               >
                 {greeting}, {firstName}.
               </h2>
 
-              <p className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-300">
+              <p className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-700">
                 {summary}
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-100">
+                <span className="rounded-full border border-white/70 bg-white/75 px-3 py-1 text-xs font-semibold text-slate-700">
                   Absensi kamu:{" "}
                   {isTodayHoliday
                     ? "hari libur"
@@ -1023,7 +1026,7 @@ export default function DashboardPage() {
 
             {/* GAUGE KEHADIRAN SAYA BULAN INI */}
 
-            <div className="relative mx-auto h-52 w-52 shrink-0 sm:h-56 sm:w-56">
+            <div className={`${dashboardHeroStyles.gauge} relative mx-auto h-52 w-52 shrink-0 p-2 sm:h-56 sm:w-56`}>
               <ResponsiveContainer width="100%" height="100%">
                 <RadialBarChart
                   data={[{ name: "Hadir", value: myRate }]}
@@ -1041,18 +1044,18 @@ export default function DashboardPage() {
                   <RadialBar
                     dataKey="value"
                     cornerRadius={50}
-                    fill="#5EEAD4"
-                    background={{ fill: "rgba(255,255,255,0.12)" }}
+                    fill="#2391D5"
+                    background={{ fill: "rgba(15,23,42,0.12)" }}
                   />
                 </RadialBarChart>
               </ResponsiveContainer>
 
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`${D} text-5xl font-semibold`}>
+                <span className={`${D} text-5xl font-semibold text-slate-900`}>
                   {myRate}
-                  <span className="text-2xl text-slate-400">%</span>
+                  <span className="text-2xl text-slate-600">%</span>
                 </span>
-                <span className="mt-1 text-xs text-slate-300">
+                <span className="mt-1 text-xs text-slate-600">
                   kehadiran bulan ini
                 </span>
               </div>

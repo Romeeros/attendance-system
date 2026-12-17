@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ManagementHeader from "@/components/shared/ManagementHeader";
+import dashboardHeroStyles from "@/components/shared/DashboardHero.module.css";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 
 import {
@@ -694,39 +695,41 @@ export default function OwnerDashboardPage() {
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8 sm:pt-8">
         {/* ================= HERO ================= */}
 
-        <section className="rounded-[28px] bg-[#0E1A3A] p-6 text-white sm:p-10">
+        <section
+          className={`${dashboardHeroStyles.hero} rounded-[28px] p-6 text-slate-900 sm:p-10`}
+        >
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
             <div>
-              <p className="text-sm text-slate-300">{todayLabel}</p>
+              <p className="text-sm text-slate-700">{todayLabel}</p>
 
               <h2
-                className={`${D} mt-2 text-3xl font-semibold capitalize leading-tight sm:text-5xl`}
+                className={`${D} mt-2 text-3xl font-semibold capitalize leading-tight text-slate-900 sm:text-5xl`}
               >
                 {greeting}, {firstName}.
               </h2>
 
-              <p className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-300">
+              <p className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-700">
                 {summary}
               </p>
 
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href="/attendance"
-                  className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0E1A3A] transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="rounded-xl bg-[#1679B8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#12699F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1A3A]/40"
                 >
                   Approve absensi
                 </Link>
 
                 <Link
                   href="/employees"
-                  className="rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="rounded-xl border border-sky-800/20 bg-white/75 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1A3A]/40"
                 >
                   Direktori karyawan
                 </Link>
 
                 <Link
                   href="/rekap"
-                  className="rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="rounded-xl border border-sky-800/20 bg-white/75 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1A3A]/40"
                 >
                   Rekap bulanan
                 </Link>
@@ -735,7 +738,7 @@ export default function OwnerDashboardPage() {
 
             {/* GAUGE KEHADIRAN */}
 
-            <div className="relative mx-auto h-52 w-52 shrink-0 sm:h-56 sm:w-56">
+            <div className={`${dashboardHeroStyles.gauge} relative mx-auto h-52 w-52 shrink-0 p-2 sm:h-56 sm:w-56`}>
               <ResponsiveContainer width="100%" height="100%">
                 <RadialBarChart
                   data={[{ name: "Hadir", value: attendanceRate }]}
@@ -753,18 +756,18 @@ export default function OwnerDashboardPage() {
                   <RadialBar
                     dataKey="value"
                     cornerRadius={50}
-                    fill="#5EEAD4"
-                    background={{ fill: "rgba(255,255,255,0.12)" }}
+                    fill="#2391D5"
+                    background={{ fill: "rgba(15,23,42,0.12)" }}
                   />
                 </RadialBarChart>
               </ResponsiveContainer>
 
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`${D} text-5xl font-semibold`}>
+                <span className={`${D} text-5xl font-semibold text-slate-900`}>
                   {attendanceRate}
-                  <span className="text-2xl text-slate-400">%</span>
+                  <span className="text-2xl text-slate-600">%</span>
                 </span>
-                <span className="mt-1 text-xs text-slate-300">
+                <span className="mt-1 text-xs text-slate-600">
                   hadir hari ini
                 </span>
               </div>
