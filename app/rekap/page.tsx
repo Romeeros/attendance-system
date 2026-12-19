@@ -20,6 +20,7 @@ import {
 
 import { supabase } from "@/lib/supabase";
 import ManagementHeader from "@/components/shared/ManagementHeader";
+import { classifyWorkLocation } from "@/lib/attendance-location";
 import * as XLSX from "xlsx";
 
 // =========================================================
@@ -106,8 +107,13 @@ interface Attendance {
   status: string;
   created_at: string;
   check_in: string | null;
+  check_out: string | null;
   approval_status: string | null;
   rejection_reason: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  latitude_out: number | null;
+  longitude_out: number | null;
 }
 
 interface Holiday {
@@ -132,6 +138,8 @@ interface EmployeeSummary {
 
   // Total masuk = Tepat waktu + Terlambat (yang tidak ditolak)
   totalAttendances: number;
+  officeDays: number;
+  wfhDays: number;
   activeDays: number;
 
   accountCreatedInMonth: boolean;
@@ -227,7 +235,7 @@ async function fetchAllAttendance(
     const { data, error } = await supabase
       .from("attendance")
       .select(
-        "id, profile_id, status, created_at, check_in, approval_status, rejection_reason"
+        "id, profile_id, status, created_at, check_in, check_out, approval_status, rejection_reason, latitude, longitude, latitude_out, longitude_out"
       )
       .in("profile_id", ids)
       .gte("created_at", startIso)
@@ -399,6 +407,21 @@ function EmployeeCard({ employee: e }: { employee: EmployeeSummary }) {
                 {e.absent}
               </p>
               <p className="text-xs text-rose-400">hari</p>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-emerald-50 p-3">
+              <p className="text-xs text-emerald-700">Hari di kantor</p>
+              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-emerald-800">
+                {e.officeDays}
+              </p>
+            </div>
+            <div className="rounded-xl bg-sky-50 p-3">
+              <p className="text-xs text-sky-700">Hari WFH</p>
+              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-sky-800">
+                {e.wfhDays}
+              </p>
             </div>
           </div>
 
@@ -725,6 +748,8 @@ export default function MonthlyReportPage() {
       let leave = 0;
       let absent = 0;
       let rejected = 0;
+      let officeDays = 0;
+      let wfhDays = 0;
       let activeDays = 0;
       const reasons: string[] = [];
 
@@ -765,6 +790,12 @@ export default function MonthlyReportPage() {
                 : first.status === "izin"
                 ? "leave"
                 : "absent";
+
+            if (first.status === "present" || first.status === "late") {
+              const workLocation = classifyWorkLocation(first);
+              if (workLocation === "office") officeDays++;
+              if (workLocation === "wfh") wfhDays++;
+            }
           } else if (day.key !== today) {
             // Tidak ada absensi valid = alpa.
             // Hari ini belum dihitung agar karyawan masih bisa absen.
@@ -800,6 +831,8 @@ export default function MonthlyReportPage() {
         rejectionReasons: Array.from(new Set(reasons)),
 
         totalAttendances: present + late,
+        officeDays,
+        wfhDays,
         activeDays,
 
         accountCreatedInMonth,
@@ -903,6 +936,8 @@ export default function MonthlyReportPage() {
 
     const present = sum((r) => r.present);
     const late = sum((r) => r.late);
+    const officeDays = sum((r) => r.officeDays);
+    const wfhDays = sum((r) => r.wfhDays);
     const sick = sum((r) => r.sick);
     const leave = sum((r) => r.leave);
     const absent = sum((r) => r.absent);
@@ -912,6 +947,8 @@ export default function MonthlyReportPage() {
     return {
       employees: active.length,
       totals: { present, late, sick, leave, absent } as Record<DayKey, number>,
+      officeDays,
+      wfhDays,
       rejected: sum((r) => r.rejected),
       masuk: present + late,
       accounted,
@@ -1045,6 +1082,8 @@ export default function MonthlyReportPage() {
         exportActiveRows.reduce((total, row) => total + pick(row), 0);
       const exportPresent = exportSum((row) => row.present);
       const exportLate = exportSum((row) => row.late);
+      const exportOfficeDays = exportSum((row) => row.officeDays);
+      const exportWfhDays = exportSum((row) => row.wfhDays);
       const exportSick = exportSum((row) => row.sick);
       const exportLeave = exportSum((row) => row.leave);
       const exportAbsent = exportSum((row) => row.absent);
@@ -1062,6 +1101,8 @@ export default function MonthlyReportPage() {
         "Tanggal bergabung": formatCreatedDate(employee.createdAt),
         "Tepat waktu": employee.present,
         Terlambat: employee.late,
+        Kantor: employee.officeDays,
+        WFH: employee.wfhDays,
         Sakit: employee.sick,
         Izin: employee.leave,
         Alpa: employee.absent,
@@ -1077,7 +1118,7 @@ export default function MonthlyReportPage() {
         "Alasan penolakan": employee.rejectionReasons.join(" | ") || "-",
       }));
       addSheet("Rekap Karyawan", employeeData, [
-        8, 28, 22, 20, 14, 14, 12, 12, 12, 12, 14, 20, 38, 50,
+        8, 28, 22, 20, 14, 14, 12, 12, 12, 12, 12, 12, 14, 20, 38, 50,
       ]);
 
       // SHEET 2 — Ringkasan sesuai divisi yang dipilih.
@@ -1090,6 +1131,8 @@ export default function MonthlyReportPage() {
           "Jumlah karyawan": exportActiveRows.length,
           "Total tepat waktu": exportPresent,
           "Total terlambat": exportLate,
+          "Hari di kantor": exportOfficeDays,
+          "Hari WFH": exportWfhDays,
           "Total sakit": exportSick,
           "Total izin": exportLeave,
           "Total alpa": exportAbsent,
@@ -1104,7 +1147,7 @@ export default function MonthlyReportPage() {
         },
       ];
       addSheet("Ringkasan", summaryData, [
-        24, 20, 20, 24, 18, 18, 16, 14, 14, 14, 14, 14, 22, 14, 14, 14,
+        24, 20, 20, 24, 18, 18, 16, 14, 14, 14, 14, 14, 14, 14, 22, 14, 14, 14,
       ]);
 
       // SHEET 3 — Rekap kehadiran per tanggal
@@ -1263,8 +1306,9 @@ export default function MonthlyReportPage() {
               Laporan rekapitulasi kehadiran, {formattedMonth}
             </p>
             <p className="mt-1 text-xs">
-              Hari kerja: {stats.workingDays}. Total masuk: {stats.masuk}. Total
-              alpa: {stats.totals.absent}. Total ditolak: {stats.rejected}.
+              Hari kerja: {stats.workingDays}. Total masuk: {stats.masuk}.
+              Kantor: {stats.officeDays}. WFH: {stats.wfhDays}. Total alpa:{" "}
+              {stats.totals.absent}. Total ditolak: {stats.rejected}.
             </p>
             <p className="text-xs">Urutan: {sortLabel}</p>
           </div>
@@ -1439,6 +1483,12 @@ export default function MonthlyReportPage() {
                       </span>
                       <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-100">
                         {stats.holidays} hari libur
+                      </span>
+                      <span className="rounded-full bg-emerald-300/20 px-3 py-1 text-xs font-semibold text-emerald-100">
+                        Kantor {stats.officeDays} hari
+                      </span>
+                      <span className="rounded-full bg-sky-300/20 px-3 py-1 text-xs font-semibold text-sky-100">
+                        WFH {stats.wfhDays} hari
                       </span>
                     </>
                   )}
@@ -1781,6 +1831,12 @@ export default function MonthlyReportPage() {
                           Terlambat
                         </th>
                         <th scope="col" className={headerCell}>
+                          Kantor
+                        </th>
+                        <th scope="col" className={headerCell}>
+                          WFH
+                        </th>
+                        <th scope="col" className={headerCell}>
                           Sakit
                         </th>
                         <th scope="col" className={headerCell}>
@@ -1821,7 +1877,7 @@ export default function MonthlyReportPage() {
                             {showGroup && (
                               <tr className="bg-slate-50/80">
                                 <td
-                                  colSpan={10}
+                                  colSpan={12}
                                   className="px-6 py-2.5 text-sm font-semibold text-slate-700"
                                 >
                                   {label}
@@ -1856,7 +1912,7 @@ export default function MonthlyReportPage() {
 
                               {noData ? (
                                 <td
-                                  colSpan={8}
+                                  colSpan={10}
                                   className="px-3 py-3.5 text-sm italic text-slate-400"
                                 >
                                   {noDataText(employee)}
@@ -1873,6 +1929,18 @@ export default function MonthlyReportPage() {
                                     <Num
                                       value={employee.late}
                                       tone={META.late.text}
+                                    />
+                                  </td>
+                                  <td className="px-3 py-3.5 text-center">
+                                    <Num
+                                      value={employee.officeDays}
+                                      tone="text-emerald-600"
+                                    />
+                                  </td>
+                                  <td className="px-3 py-3.5 text-center">
+                                    <Num
+                                      value={employee.wfhDays}
+                                      tone="text-sky-600"
                                     />
                                   </td>
                                   <td className="px-3 py-3.5 text-center">

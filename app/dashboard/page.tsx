@@ -60,13 +60,13 @@ const STATUS = {
   },
   late: {
     label: "Terlambat",
-    color: "#EAB308",
-    badge: "bg-yellow-50 text-yellow-700 ring-yellow-200",
+    color: "#F97316",
+    badge: "bg-orange-50 text-orange-700 ring-orange-200",
   },
   sakit: {
     label: "Sakit",
-    color: "#F97316",
-    badge: "bg-orange-50 text-orange-700 ring-orange-200",
+    color: "#EF4444",
+    badge: "bg-red-50 text-red-700 ring-red-200",
   },
   izin: {
     label: "Izin",

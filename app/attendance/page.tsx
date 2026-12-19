@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { supabase } from "@/lib/supabase";
+import WorkLocationBadge from "@/components/shared/WorkLocationBadge";
 import ManagementHeader from "@/components/shared/ManagementHeader";
 
 // =========================================================
@@ -389,6 +390,7 @@ function AttendanceRow({
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
+            <WorkLocationBadge attendance={item} />
             <MapChip
               lat={item.latitude}
               lng={item.longitude}

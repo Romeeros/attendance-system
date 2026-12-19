@@ -8,11 +8,6 @@ import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import {
   LineChart,
   Line,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -27,6 +22,11 @@ import {
 import { supabase } from "@/lib/supabase";
 import ManagementHeader from "@/components/shared/ManagementHeader";
 import dashboardHeroStyles from "@/components/shared/DashboardHero.module.css";
+import WeeklyAttendanceChart from "@/components/pengelolaan/WeeklyAttendanceChart";
+import TodayAttendanceStatus from "@/components/pengelolaan/status/TodayAttendanceStatus";
+import RecentAttendanceHistory, {
+  type RecentAttendanceItem,
+} from "@/components/pengelolaan/Riwayat/page";
 import styles from "./style.module.css";
 import {
   ArrivalTooltip,
@@ -35,7 +35,6 @@ import {
   ProductivityTooltip,
   STATUS,
   SERIES,
-  WeekTooltip,
   type StatusKey,
 } from "@/components/admin/dashboard/AdminDashboardVisuals";
 
@@ -113,6 +112,9 @@ export default function AdminDashboardClient() {
   const [companyMissing, setCompanyMissing] = useState<any[]>([]);
   const [companyReports, setCompanyReports] = useState<any[]>([]);
   const [companyTrend, setCompanyTrend] = useState<any[]>([]);
+  const [recentAttendance, setRecentAttendance] = useState<
+    RecentAttendanceItem[]
+  >([]);
 
   // ---------- absensi saya
   const [todayAttendanceId, setTodayAttendanceId] = useState<string | null>(
@@ -397,6 +399,35 @@ export default function AdminDashboardClient() {
         setCompanyEmployeeCount(profileIds.length);
 
         if (profileIds.length > 0) {
+          const { data: recentRows, error: recentAttendanceError } =
+            await supabase
+              .from("attendance")
+              .select(
+                "id, profile_id, status, check_in, check_out, photo_check_in, created_at, latitude, longitude, latitude_out, longitude_out"
+              )
+              .in("profile_id", profileIds)
+              .order("created_at", { ascending: false })
+              .limit(5);
+
+          if (recentAttendanceError) {
+            console.error(
+              "Company Recent Attendance Error:",
+              recentAttendanceError
+            );
+          }
+
+          setRecentAttendance(
+            (recentRows ?? []).map((attendance) => ({
+              ...attendance,
+              profiles: {
+                full_name:
+                  employees.find(
+                    (employee) => employee.id === attendance.profile_id
+                  )?.full_name || "Unknown",
+              },
+            }))
+          );
+
           const { data: todayRowsData, error: todayCompanyError } =
             await supabase
               .from("attendance")
@@ -508,6 +539,7 @@ export default function AdminDashboardClient() {
 
           setCompanyTrend(Object.values(trendMap));
         } else {
+          setRecentAttendance([]);
           setCompanyMissing([]);
           setCompanyReports([]);
           setCompanyTrend([]);
@@ -876,18 +908,6 @@ export default function AdminDashboardClient() {
     { name: "Belum absen", value: companyMissing.length, color: STATUS.absent.color },
   ];
 
-  const teamDonutTotal = teamDonut.reduce((sum, item) => sum + item.value, 0);
-  const teamStripTotal = Math.max(companyEmployeeCount, teamDonutTotal, 1);
-
-  const teamDonutRender =
-    teamDonutTotal > 0
-      ? teamDonut
-      : [{ name: "Kosong", value: 1, color: "#E8ECF3" }];
-
-  const hasTrendData = companyTrend.some(
-    (d) => d.present + d.late + d.sakit + d.izin > 0
-  );
-
   // =========================================================
   // DATA TURUNAN: STATISTIK SAYA BULAN INI
   // =========================================================
@@ -1203,343 +1223,6 @@ export default function AdminDashboardClient() {
             )}
           </div>
         </section>
-
-        {/* =====================================================
-            MONITORING TIM (ADMIN)
-        ===================================================== */}
-
-        {isAdmin && (
-          <>
-            {/* RINGKASAN ANGKA */}
-
-            <section className={`${styles.card} mt-6`}>
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                {teamDonut.map(
-                  (seg) =>
-                    seg.value > 0 && (
-                      <div
-                        key={seg.name}
-                        title={`${seg.name}: ${seg.value}`}
-                        style={{
-                          width: `${(seg.value / teamStripTotal) * 100}%`,
-                          backgroundColor: seg.color,
-                        }}
-                      />
-                    )
-                )}
-              </div>
-
-              <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-x-0 lg:divide-x lg:divide-slate-100">
-                <div className="lg:pr-5">
-                  <dt className="flex items-center gap-2 text-sm text-slate-500">
-                    <span className="h-2.5 w-2.5 rounded-full bg-slate-800" />
-                    Total anggota
-                  </dt>
-                  <dd
-                    className={`${D} mt-1 text-4xl font-semibold text-slate-900`}
-                  >
-                    {companyEmployeeCount}
-                  </dd>
-                </div>
-
-                {teamDonut.map((item) => (
-                  <div key={item.name} className="lg:px-5">
-                    <dt className="flex items-center gap-2 text-sm text-slate-500">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      {item.name}
-                    </dt>
-                    <dd
-                      className={`${D} mt-1 text-4xl font-semibold text-slate-900`}
-                    >
-                      {item.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-
-            {/* GRAFIK TIM */}
-
-            <div className="mt-6 grid gap-6 lg:grid-cols-5">
-              <section className={`${styles.card} lg:col-span-3`}>
-                <h3 className={`${D} text-xl font-semibold text-slate-900`}>
-                  Kehadiran tim 7 hari terakhir
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Jumlah anggota per status, termasuk hari ini.
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-                  {SERIES.map((key) => (
-                    <span
-                      key={key}
-                      className="flex items-center gap-2 text-xs font-medium text-slate-600"
-                    >
-                      <span
-                        className="h-2.5 w-2.5 rounded-sm"
-                        style={{ backgroundColor: STATUS[key].color }}
-                      />
-                      {STATUS[key].label}
-                    </span>
-                  ))}
-                </div>
-
-                {hasTrendData ? (
-                  <div className="mt-4 h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={companyTrend}
-                        margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
-                      >
-                        <CartesianGrid
-                          vertical={false}
-                          stroke="#EEF1F6"
-                          strokeDasharray="4 4"
-                        />
-                        <XAxis
-                          dataKey="label"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 12, fill: "#64748B" }}
-                        />
-                        <YAxis
-                          allowDecimals={false}
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 12, fill: "#94A3B8" }}
-                        />
-                        <Tooltip
-                          content={<WeekTooltip />}
-                          cursor={{ fill: "rgba(14,26,58,0.05)" }}
-                        />
-                        {SERIES.map((key, i) => (
-                          <Bar
-                            key={key}
-                            dataKey={key}
-                            stackId="week"
-                            fill={STATUS[key].color}
-                            maxBarSize={30}
-                            radius={
-                              (i === SERIES.length - 1
-                                ? [8, 8, 0, 0]
-                                : 0) as any
-                            }
-                          />
-                        ))}
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                ) : (
-                  <div className="mt-4 flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
-                    Belum ada data absensi dalam 7 hari terakhir.
-                  </div>
-                )}
-              </section>
-
-              <section className={`${styles.card} lg:col-span-2`}>
-                <h3 className={`${D} text-xl font-semibold text-slate-900`}>
-                  Status hari ini
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Proporsi seluruh anggota berdasarkan status.
-                </p>
-
-                <div className="relative mx-auto mt-4 h-44 w-44">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={teamDonutRender}
-                        innerRadius={56}
-                        outerRadius={80}
-                        paddingAngle={teamDonutTotal > 0 ? 4 : 0}
-                        cornerRadius={6}
-                        dataKey="value"
-                        stroke="none"
-                      >
-                        {teamDonutRender.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-
-                      {teamDonutTotal > 0 && (
-                        <Tooltip
-                          formatter={(value) => [`${value} anggota`, "Jumlah"]}
-                          contentStyle={{
-                            borderRadius: "12px",
-                            border: "1px solid #E2E8F0",
-                            fontSize: "12px",
-                          }}
-                        />
-                      )}
-                    </PieChart>
-                  </ResponsiveContainer>
-
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span
-                      className={`${D} text-3xl font-semibold text-slate-900`}
-                    >
-                      {teamDataMasuk}
-                    </span>
-                    <span className="text-xs text-slate-500">data masuk</span>
-                  </div>
-                </div>
-
-                <ul className="mt-5 space-y-2.5">
-                  {teamDonut.map((item) => {
-                    const pct =
-                      companyEmployeeCount > 0
-                        ? Math.round((item.value / companyEmployeeCount) * 100)
-                        : 0;
-
-                    return (
-                      <li
-                        key={item.name}
-                        className="flex items-center justify-between text-sm"
-                      >
-                        <span className="flex items-center gap-2.5 text-slate-600">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          {item.name}
-                        </span>
-
-                        <span className="font-semibold text-slate-900">
-                          {item.value}
-                          <span className="ml-1.5 text-xs font-medium text-slate-400">
-                            {pct}%
-                          </span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            </div>
-
-            {/* LAPORAN TIM & BELUM ABSEN */}
-
-            <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
-              <section className={`${styles.card} lg:col-span-2`}>
-                <div className="mb-5 flex items-center justify-between gap-4">
-                  <div>
-                    <h3
-                      className={`${D} text-xl font-semibold text-slate-900`}
-                    >
-                      Laporan pekerjaan tim
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Dilaporkan anggota saat absen pulang hari ini.
-                    </p>
-                  </div>
-
-                  <Link
-                    href="/attendance"
-                    className="shrink-0 rounded-full bg-slate-100 px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
-                  >
-                    Lihat semua
-                  </Link>
-                </div>
-
-                {companyReports.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
-                    Belum ada laporan pekerjaan hari ini.
-                  </div>
-                ) : (
-                  <ul className="divide-y divide-slate-100">
-                    {companyReports.map((report) => (
-                      <li
-                        key={report.id}
-                        className="py-4 first:pt-0 last:pb-0"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <p className="min-w-0 truncate text-[15px] font-semibold text-slate-900">
-                            {report.name}
-                          </p>
-
-                          <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                            {report.tasks.length} pekerjaan
-                          </span>
-                        </div>
-
-                        <ol className="mt-2 space-y-1.5">
-                          {report.tasks.slice(0, 3).map((task: string, i: number) => (
-                            <li
-                              key={i}
-                              className="flex items-start gap-2.5 text-sm text-slate-600"
-                            >
-                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-500">
-                                {i + 1}
-                              </span>
-                              <span className="min-w-0 break-words">{task}</span>
-                            </li>
-                          ))}
-                        </ol>
-
-                        {report.tasks.length > 3 && (
-                          <p className="mt-1.5 pl-7 text-xs text-slate-400">
-                            +{report.tasks.length - 3} pekerjaan lainnya
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              <section className={styles.card}>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3
-                      className={`${D} text-xl font-semibold text-slate-900`}
-                    >
-                      Belum absen
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {companyMissing.length} anggota perlu diingatkan.
-                    </p>
-                  </div>
-
-                  <Link
-                    href="/rekap-tidak-hadir"
-                    className="shrink-0 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
-                  >
-                    Rekap alpa
-                  </Link>
-                </div>
-
-                <div className="mt-5 max-h-80 space-y-2 overflow-y-auto pr-1">
-                  {companyMissing.length === 0 ? (
-                    <div className="flex flex-col items-center rounded-xl bg-emerald-50 p-6 text-center text-emerald-700">
-                      <Icon d={ICONS.check} className="h-6 w-6" />
-                      <p className="mt-2 text-sm font-semibold">
-                        Semua anggota sudah absen
-                      </p>
-                    </div>
-                  ) : (
-                    companyMissing.map((employee) => (
-                      <div
-                        key={employee.id}
-                        className="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5"
-                      >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-rose-600">
-                          {employee.full_name?.charAt(0).toUpperCase() || "?"}
-                        </div>
-
-                        <span className="truncate text-sm font-medium text-slate-700">
-                          {employee.full_name}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </section>
-            </div>
-          </>
-        )}
 
         {/* =====================================================
             ABSENSI SAYA
@@ -2221,6 +1904,159 @@ export default function AdminDashboardClient() {
             </section>
           </div>
         </section>
+
+        {/* =====================================================
+            MONITORING TIM (ADMIN)
+        ===================================================== */}
+
+        {isAdmin && (
+          <>
+            {/* GRAFIK TIM */}
+
+            <div className="mt-6 grid gap-6 lg:grid-cols-5">
+              <div className="lg:col-span-3">
+                <WeeklyAttendanceChart
+                  data={companyTrend}
+                  title="Kehadiran tim 7 hari terakhir"
+                  description="Jumlah anggota per status, termasuk hari ini."
+                />
+              </div>
+
+              <div className="lg:col-span-2">
+                <TodayAttendanceStatus
+                  data={teamDonut}
+                  employeeCount={companyEmployeeCount}
+                  centerValue={teamDataMasuk}
+                  description="Proporsi seluruh anggota berdasarkan status."
+                />
+              </div>
+            </div>
+
+            {/* LAPORAN TIM & BELUM ABSEN */}
+
+            <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
+              <section className={`${styles.card} lg:col-span-2`}>
+                <div className="mb-5 flex items-center justify-between gap-4">
+                  <div>
+                    <h3
+                      className={`${D} text-xl font-semibold text-slate-900`}
+                    >
+                      Laporan pekerjaan tim
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Dilaporkan anggota saat absen pulang hari ini.
+                    </p>
+                  </div>
+
+                  <Link
+                    href="/attendance"
+                    className="shrink-0 rounded-full bg-slate-100 px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
+                  >
+                    Lihat semua
+                  </Link>
+                </div>
+
+                {companyReports.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+                    Belum ada laporan pekerjaan hari ini.
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-slate-100">
+                    {companyReports.map((report) => (
+                      <li
+                        key={report.id}
+                        className="py-4 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="min-w-0 truncate text-[15px] font-semibold text-slate-900">
+                            {report.name}
+                          </p>
+
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                            {report.tasks.length} pekerjaan
+                          </span>
+                        </div>
+
+                        <ol className="mt-2 space-y-1.5">
+                          {report.tasks.slice(0, 3).map((task: string, i: number) => (
+                            <li
+                              key={i}
+                              className="flex items-start gap-2.5 text-sm text-slate-600"
+                            >
+                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-500">
+                                {i + 1}
+                              </span>
+                              <span className="min-w-0 break-words">{task}</span>
+                            </li>
+                          ))}
+                        </ol>
+
+                        {report.tasks.length > 3 && (
+                          <p className="mt-1.5 pl-7 text-xs text-slate-400">
+                            +{report.tasks.length - 3} pekerjaan lainnya
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className={styles.card}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3
+                      className={`${D} text-xl font-semibold text-slate-900`}
+                    >
+                      Belum absen
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {companyMissing.length} anggota perlu diingatkan.
+                    </p>
+                  </div>
+
+                  <Link
+                    href="/rekap-tidak-hadir"
+                    className="shrink-0 rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100"
+                  >
+                    Rekap alpa
+                  </Link>
+                </div>
+
+                <div className="mt-5 max-h-80 space-y-2 overflow-y-auto pr-1">
+                  {companyMissing.length === 0 ? (
+                    <div className="flex flex-col items-center rounded-xl bg-emerald-50 p-6 text-center text-emerald-700">
+                      <Icon d={ICONS.check} className="h-6 w-6" />
+                      <p className="mt-2 text-sm font-semibold">
+                        Semua anggota sudah absen
+                      </p>
+                    </div>
+                  ) : (
+                    companyMissing.map((employee) => (
+                      <div
+                        key={employee.id}
+                        className="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5"
+                      >
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-rose-600">
+                          {employee.full_name?.charAt(0).toUpperCase() || "?"}
+                        </div>
+
+                        <span className="truncate text-sm font-medium text-slate-700">
+                          {employee.full_name}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+            </div>
+
+            <div className="mt-6">
+              <RecentAttendanceHistory items={recentAttendance} />
+            </div>
+          </>
+        )}
+
       </div>
     </main>
   );

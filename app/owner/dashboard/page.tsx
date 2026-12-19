@@ -4,20 +4,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ManagementHeader from "@/components/shared/ManagementHeader";
+import WeeklyAttendanceChart from "@/components/pengelolaan/WeeklyAttendanceChart";
+import TodayAttendanceStatus from "@/components/pengelolaan/status/TodayAttendanceStatus";
+import RecentAttendanceHistory, {
+  type RecentAttendanceItem,
+} from "@/components/pengelolaan/Riwayat/page";
 import dashboardHeroStyles from "@/components/shared/DashboardHero.module.css";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 
 import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
   ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
   RadialBarChart,
   RadialBar,
   PolarAngleAxis,
@@ -57,13 +53,13 @@ const STATUS = {
   },
   late: {
     label: "Terlambat",
-    color: "#EAB308",
-    badge: "bg-yellow-50 text-yellow-700 ring-yellow-200",
+    color: "#F97316",
+    badge: "bg-orange-50 text-orange-700 ring-orange-200",
   },
   sakit: {
     label: "Sakit",
-    color: "#F97316",
-    badge: "bg-orange-50 text-orange-700 ring-orange-200",
+    color: "#EF4444",
+    badge: "bg-red-50 text-red-700 ring-red-200",
   },
   izin: {
     label: "Izin",
@@ -103,24 +99,6 @@ async function fetchActiveHolidays() {
   return data || [];
 }
 
-function PinIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-3 w-3"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" />
-      <circle cx="12" cy="9" r="2.5" />
-    </svg>
-  );
-}
-
 function CheckIcon() {
   return (
     <svg
@@ -135,39 +113,6 @@ function CheckIcon() {
     >
       <path d="m5 12.5 4.5 4.5L19 7.5" />
     </svg>
-  );
-}
-
-function WeekTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-
-  const row = payload[0].payload;
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg">
-      <p className="mb-1.5 font-semibold text-slate-800">
-        {row.full}
-      </p>
-
-      {SERIES.map((key) => (
-        <div
-          key={key}
-          className="flex items-center justify-between gap-6 py-0.5"
-        >
-          <span className="flex items-center gap-2 text-slate-500">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: STATUS[key].color }}
-            />
-            {STATUS[key].label}
-          </span>
-
-          <span className="font-semibold text-slate-800">
-            {row[key]}
-          </span>
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -191,7 +136,9 @@ export default function OwnerDashboardPage() {
   const [sickCount, setSickCount] = useState(0);
   const [leaveCount, setLeaveCount] = useState(0);
 
-  const [recentAttendance, setRecentAttendance] = useState<any[]>([]);
+  const [recentAttendance, setRecentAttendance] = useState<
+    RecentAttendanceItem[]
+  >([]);
   const [missingEmployees, setMissingEmployees] = useState<any[]>([]);
   const [weekly, setWeekly] = useState<any[]>([]);
 
@@ -351,6 +298,7 @@ export default function OwnerDashboardPage() {
                 profile_id,
                 status,
                 check_in,
+                check_out,
                 photo_check_in,
                 created_at,
                 latitude,
@@ -627,17 +575,6 @@ export default function OwnerDashboardPage() {
     },
   ];
 
-  const donutTotal = donutData.reduce((sum, item) => sum + item.value, 0);
-
-  const donutRender =
-    donutTotal > 0
-      ? donutData
-      : [{ name: "Kosong", value: 1, color: "#E8ECF3" }];
-
-  const hasWeeklyData = weekly.some(
-    (d) => d.present + d.late + d.sakit + d.izin > 0
-  );
-
   const hour = new Date().getHours();
   const greeting =
     hour < 11
@@ -663,8 +600,6 @@ export default function OwnerDashboardPage() {
       : missingEmployees.length === 0
       ? `Semua ${employeeCount} karyawan sudah absen hari ini.`
       : `${sudahAbsen} dari ${employeeCount} karyawan sudah absen. ${missingEmployees.length} lainnya belum.`;
-
-  const stripTotal = Math.max(employeeCount, donutTotal, 1);
 
   // =========================================================
   // RENDER
@@ -775,218 +710,29 @@ export default function OwnerDashboardPage() {
           </div>
         </section>
 
-        {/* ================= RINGKASAN ANGKA ================= */}
-
-        <section className={`${card} mt-6`}>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-            {donutData.map(
-              (seg) =>
-                seg.value > 0 && (
-                  <div
-                    key={seg.name}
-                    title={`${seg.name}: ${seg.value}`}
-                    style={{
-                      width: `${(seg.value / stripTotal) * 100}%`,
-                      backgroundColor: seg.color,
-                    }}
-                  />
-                )
-            )}
-          </div>
-
-          <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-x-0 lg:divide-x lg:divide-slate-100">
-            <div className="lg:pr-5">
-              <dt className="flex items-center gap-2 text-sm text-slate-500">
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-800" />
-                Total karyawan
-              </dt>
-              <dd
-                className={`${D} mt-1 text-4xl font-semibold text-slate-900`}
-              >
-                {employeeCount}
-              </dd>
-            </div>
-
-            {donutData.map((item) => (
-              <div key={item.name} className="lg:px-5">
-                <dt className="flex items-center gap-2 text-sm text-slate-500">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  {item.name}
-                </dt>
-                <dd
-                  className={`${D} mt-1 text-4xl font-semibold text-slate-900`}
-                >
-                  {item.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
         {/* ================= GRAFIK ================= */}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
           {/* TREN 7 HARI */}
 
-          <section className={`${card} lg:col-span-3`}>
-            <h3 className={`${D} text-xl font-semibold text-slate-900`}>
-              Kehadiran 7 hari terakhir
-            </h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Jumlah karyawan per status, termasuk hari ini.
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              {SERIES.map((key) => (
-                <span
-                  key={key}
-                  className="flex items-center gap-2 text-xs font-medium text-slate-600"
-                >
-                  <span
-                    className="h-2.5 w-2.5 rounded-sm"
-                    style={{ backgroundColor: STATUS[key].color }}
-                  />
-                  {STATUS[key].label}
-                </span>
-              ))}
-            </div>
-
-            {hasWeeklyData ? (
-              <div className="mt-4 h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={weekly}
-                    margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      vertical={false}
-                      stroke="#EEF1F6"
-                      strokeDasharray="4 4"
-                    />
-                    <XAxis
-                      dataKey="label"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: "#64748B" }}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: "#94A3B8" }}
-                    />
-                    <Tooltip
-                      content={<WeekTooltip />}
-                      cursor={{ fill: "rgba(14,26,58,0.05)" }}
-                    />
-                    {SERIES.map((key, i) => (
-                      <Bar
-                        key={key}
-                        dataKey={key}
-                        stackId="week"
-                        fill={STATUS[key].color}
-                        barSize={30}
-                        radius={
-                          (i === SERIES.length - 1
-                            ? [8, 8, 0, 0]
-                            : 0) as any
-                        }
-                      />
-                    ))}
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="mt-4 flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
-                Belum ada data absensi dalam 7 hari terakhir.
-              </div>
-            )}
-          </section>
+          <div className="lg:col-span-3">
+            <WeeklyAttendanceChart
+              data={weekly}
+              title="Kehadiran 7 hari terakhir"
+              description="Jumlah karyawan per status, termasuk hari ini."
+            />
+          </div>
 
           {/* DONUT */}
 
-          <section className={`${card} lg:col-span-2`}>
-            <h3 className={`${D} text-xl font-semibold text-slate-900`}>
-              Status hari ini
-            </h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Proporsi seluruh karyawan berdasarkan status.
-            </p>
-
-            <div className="relative mx-auto mt-4 h-44 w-44">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={donutRender}
-                    innerRadius={56}
-                    outerRadius={80}
-                    paddingAngle={donutTotal > 0 ? 4 : 0}
-                    cornerRadius={6}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {donutRender.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-
-                  {donutTotal > 0 && (
-                    <Tooltip
-                      formatter={(value) => [`${value} karyawan`, "Jumlah"]}
-                      contentStyle={{
-                        borderRadius: "12px",
-                        border: "1px solid #E2E8F0",
-                        fontSize: "12px",
-                      }}
-                    />
-                  )}
-                </PieChart>
-              </ResponsiveContainer>
-
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span
-                  className={`${D} text-3xl font-semibold text-slate-900`}
-                >
-                  {totalAttendanceData}
-                </span>
-                <span className="text-xs text-slate-500">data masuk</span>
-              </div>
-            </div>
-
-            <ul className="mt-5 space-y-2.5">
-              {donutData.map((item) => {
-                const pct =
-                  employeeCount > 0
-                    ? Math.round((item.value / employeeCount) * 100)
-                    : 0;
-
-                return (
-                  <li
-                    key={item.name}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <span className="flex items-center gap-2.5 text-slate-600">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      {item.name}
-                    </span>
-
-                    <span className="font-semibold text-slate-900">
-                      {item.value}
-                      <span className="ml-1.5 text-xs font-medium text-slate-400">
-                        {pct}%
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <div className="lg:col-span-2">
+            <TodayAttendanceStatus
+              data={donutData}
+              employeeCount={employeeCount}
+              centerValue={totalAttendanceData}
+              description="Proporsi seluruh karyawan berdasarkan status."
+            />
+          </div>
         </div>
 
         {/* ================= KONTEN BAWAH ================= */}
@@ -994,120 +740,7 @@ export default function OwnerDashboardPage() {
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
           {/* RIWAYAT TERBARU */}
 
-          <section className={`${card} lg:col-span-2`}>
-            <div className="mb-5 flex items-center justify-between gap-4">
-              <h3 className={`${D} text-xl font-semibold text-slate-900`}>
-                Riwayat masuk terbaru
-              </h3>
-
-              <Link
-                href="/attendance"
-                className="rounded-full bg-slate-100 px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
-              >
-                Lihat log lengkap
-              </Link>
-            </div>
-
-            {recentAttendance.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
-                Belum ada data absensi.
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {recentAttendance.map((item) => {
-                  const timeStr = item.check_in
-                    ? new Date(item.check_in).toLocaleTimeString("en-GB", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "--:--";
-
-                  const dateStr = item.created_at
-                    ? new Date(item.created_at).toLocaleDateString("id-ID", {
-                        day: "numeric",
-                        month: "short",
-                      })
-                    : "";
-
-                  const st = STATUS[item.status as StatusKey];
-                  const name = item.profiles?.full_name || "Unknown";
-
-                  return (
-                    <li
-                      key={item.id}
-                      className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex items-center gap-4">
-                        {item.photo_check_in ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.photo_check_in}
-                            alt={`Foto absen ${name}`}
-                            className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover"
-                          />
-                        ) : (
-                          <div
-                            className={`${D} flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-lg font-semibold text-slate-400`}
-                          >
-                            {name.charAt(0).toUpperCase()}
-                          </div>
-                        )}
-
-                        <div className="min-w-0">
-                          <p className="truncate text-[15px] font-semibold text-slate-900">
-                            {name}
-                          </p>
-
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <span className="text-xs text-slate-500">
-                              {item.status === "sakit" ||
-                              item.status === "izin"
-                                ? `Laporan ${timeStr}`
-                                : `Masuk ${timeStr}`}
-                              {dateStr && ` — ${dateStr}`}
-                            </span>
-
-                            {item.latitude && item.longitude && (
-                              <a
-                                href={`https://www.google.com/maps?q=${item.latitude},${item.longitude}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-600 transition hover:bg-sky-100"
-                              >
-                                <PinIcon />
-                                Lokasi masuk
-                              </a>
-                            )}
-
-                            {item.latitude_out && item.longitude_out && (
-                              <a
-                                href={`https://www.google.com/maps?q=${item.latitude_out},${item.longitude_out}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-600 transition hover:bg-orange-100"
-                              >
-                                <PinIcon />
-                                Lokasi pulang
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`self-start rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset sm:self-auto ${
-                          st?.badge ??
-                          "bg-slate-50 text-slate-600 ring-slate-200"
-                        }`}
-                      >
-                        {st?.label ?? item.status}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+          <RecentAttendanceHistory items={recentAttendance} />
 
           {/* KOLOM KANAN */}
 

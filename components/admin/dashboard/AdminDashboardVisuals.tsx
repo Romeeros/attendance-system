@@ -6,13 +6,13 @@ export const STATUS = {
   },
   late: {
     label: "Terlambat",
-    color: "#EAB308",
-    badge: "bg-yellow-50 text-yellow-700 ring-yellow-200",
+    color: "#F97316",
+    badge: "bg-orange-50 text-orange-700 ring-orange-200",
   },
   sakit: {
     label: "Sakit",
-    color: "#F97316",
-    badge: "bg-orange-50 text-orange-700 ring-orange-200",
+    color: "#EF4444",
+    badge: "bg-red-50 text-red-700 ring-red-200",
   },
   izin: {
     label: "Izin",
@@ -61,33 +61,6 @@ export function Icon({
     >
       <path d={d} />
     </svg>
-  );
-}
-
-export function WeekTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-
-  const row = payload[0].payload;
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg">
-      <p className="mb-1.5 font-semibold text-slate-800">{row.full}</p>
-      {SERIES.map((key) => (
-        <div
-          key={key}
-          className="flex items-center justify-between gap-6 py-0.5"
-        >
-          <span className="flex items-center gap-2 text-slate-500">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: STATUS[key].color }}
-            />
-            {STATUS[key].label}
-          </span>
-          <span className="font-semibold text-slate-800">{row[key]}</span>
-        </div>
-      ))}
-    </div>
   );
 }
 

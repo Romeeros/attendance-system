@@ -21,6 +21,7 @@ import {
 
 import { supabase } from "@/lib/supabase";
 import ManagementHeader from "@/components/shared/ManagementHeader";
+import { classifyWorkLocation } from "@/lib/attendance-location";
 import * as XLSX from "xlsx";
 
 // =========================================================
@@ -1243,6 +1244,8 @@ export default function EmployeeDetailPage() {
 
     let rejected = 0;
     let activeDays = 0;
+    let officeDays = 0;
+    let wfhDays = 0;
 
     const dayRows: DayRow[] = [];
     const chartRows: ChartRow[] = [];
@@ -1275,6 +1278,12 @@ export default function EmployeeDetailPage() {
 
           if (primary) {
             bucket = bucketOf(primary.status);
+
+            if (bucket === "present" || bucket === "late") {
+              const workLocation = classifyWorkLocation(primary);
+              if (workLocation === "office") officeDays++;
+              if (workLocation === "wfh") wfhDays++;
+            }
           } else if (key !== today) {
             // Tidak ada absensi valid = alpa.
             // Hari ini belum dihitung agar karyawan masih bisa absen.
@@ -1341,6 +1350,8 @@ export default function EmployeeDetailPage() {
       totals,
       rejected,
       activeDays,
+      officeDays,
+      wfhDays,
       accounted,
       masuk,
       rate: accounted ? Math.round((masuk / accounted) * 100) : 0,
@@ -1387,6 +1398,8 @@ export default function EmployeeDetailPage() {
         { Keterangan: "Tanggal bergabung", Nilai: formatCreatedDate(employee.created_at) },
         { Keterangan: "Tepat waktu", Nilai: report.totals.present },
         { Keterangan: "Terlambat", Nilai: report.totals.late },
+        { Keterangan: "Hari di kantor", Nilai: report.officeDays },
+        { Keterangan: "Hari WFH", Nilai: report.wfhDays },
         { Keterangan: "Sakit", Nilai: report.totals.sick },
         { Keterangan: "Izin", Nilai: report.totals.leave },
         { Keterangan: "Alpa", Nilai: report.totals.absent },
@@ -1399,25 +1412,45 @@ export default function EmployeeDetailPage() {
       ];
       addSheet("Ringkasan", summaryRows, [30, 38]);
 
-      const dailyRows = report.dayRows.map((row) => ({
-        Tanggal: row.key,
-        "Hari / tanggal": row.full,
-        Status: row.bucket ? META[row.bucket].label : row.awaiting ? "Belum absen" : "-",
-        Persetujuan: row.primary
-          ? APPROVAL[normalizeApproval(row.primary.approval_status)].label
-          : "-",
-        "Jam masuk": row.primary ? formatTime(row.primary.check_in) : "-",
-        "Jam pulang": row.primary ? formatTime(row.primary.check_out) : "-",
-        "Jumlah pekerjaan": row.tasks.length,
-        "Daftar pekerjaan": row.tasks.join(" | ") || "-",
-        Keterangan: row.primary?.reason?.trim() || row.note || "-",
-        "Jumlah absensi ditolak": row.rejected.length,
-        "Alasan penolakan": row.rejected
-          .map((item) => item.rejection_reason?.trim() || "Tidak ada alasan")
-          .join(" | ") || "-",
-      }));
+      const dailyRows = report.dayRows.map((row) => {
+        const workLocation = row.primary
+          ? classifyWorkLocation(row.primary)
+          : null;
+
+        return {
+          Tanggal: row.key,
+          "Hari / tanggal": row.full,
+          Status: row.bucket
+            ? META[row.bucket].label
+            : row.awaiting
+              ? "Belum absen"
+              : "-",
+          "Lokasi kerja":
+            workLocation === "office"
+              ? "Kantor"
+              : workLocation === "wfh"
+                ? "WFH"
+                : workLocation === "pending"
+                  ? "Menunggu absen pulang"
+                  : workLocation === "unknown"
+                    ? "GPS tidak lengkap"
+                    : "-",
+          Persetujuan: row.primary
+            ? APPROVAL[normalizeApproval(row.primary.approval_status)].label
+            : "-",
+          "Jam masuk": row.primary ? formatTime(row.primary.check_in) : "-",
+          "Jam pulang": row.primary ? formatTime(row.primary.check_out) : "-",
+          "Jumlah pekerjaan": row.tasks.length,
+          "Daftar pekerjaan": row.tasks.join(" | ") || "-",
+          Keterangan: row.primary?.reason?.trim() || row.note || "-",
+          "Jumlah absensi ditolak": row.rejected.length,
+          "Alasan penolakan": row.rejected
+            .map((item) => item.rejection_reason?.trim() || "Tidak ada alasan")
+            .join(" | ") || "-",
+        };
+      });
       addSheet("Kehadiran Harian", dailyRows, [
-        16, 30, 18, 18, 14, 14, 18, 60, 40, 22, 50,
+        16, 30, 18, 22, 18, 14, 14, 18, 60, 40, 22, 50,
       ]);
 
       const attendanceRows = [...attendances]
@@ -1653,7 +1686,7 @@ export default function EmployeeDetailPage() {
   const summary =
     report.accounted === 0
       ? "Belum ada hari kerja yang dihitung pada bulan ini."
-      : `Masuk ${report.masuk} kali, sakit atau izin ${
+      : `${report.officeDays} hari di kantor, ${report.wfhDays} hari WFH. Masuk ${report.masuk} kali, sakit atau izin ${
           report.totals.sick + report.totals.leave
         } kali, dan alpa ${report.totals.absent} kali dari ${
           report.accounted
@@ -1714,8 +1747,9 @@ export default function EmployeeDetailPage() {
             </p>
             <p className="mt-1 text-xs">
               Divisi: {employee.division?.trim() || "Belum ada divisi"}. Hari
-              kerja: {report.accounted}. Total masuk: {report.masuk}. Total
-              alpa: {report.totals.absent}. Total ditolak: {report.rejected}.
+              kerja: {report.accounted}. Total masuk: {report.masuk}. Kantor:{" "}
+              {report.officeDays}. WFH: {report.wfhDays}. Total alpa:{" "}
+              {report.totals.absent}. Total ditolak: {report.rejected}.
             </p>
           </div>
         </div>
@@ -1928,6 +1962,12 @@ export default function EmployeeDetailPage() {
                       <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-100">
                         {report.holidayCount} hari libur
                       </span>
+                      <span className="rounded-full bg-emerald-300/20 px-3 py-1 text-xs font-semibold text-emerald-100">
+                        Kantor {report.officeDays} hari
+                      </span>
+                      <span className="rounded-full bg-sky-300/20 px-3 py-1 text-xs font-semibold text-sky-100">
+                        WFH {report.wfhDays} hari
+                      </span>
                     </div>
 
                     <h3
@@ -2001,7 +2041,7 @@ export default function EmployeeDetailPage() {
                   )}
                 </div>
 
-                <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-x-0 lg:divide-x lg:divide-slate-100">
+                <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-8 lg:gap-x-0 lg:divide-x lg:divide-slate-100">
                   {DAY_KEYS.map((key, i) => (
                     <div key={key} className={i === 0 ? "lg:pr-5" : "lg:px-5"}>
                       <dt className="flex items-center gap-2 text-sm text-slate-500">
@@ -2018,6 +2058,30 @@ export default function EmployeeDetailPage() {
                       </dd>
                     </div>
                   ))}
+
+                  <div className="lg:px-5">
+                    <dt className="flex items-center gap-2 text-sm text-slate-500">
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                      Kantor
+                    </dt>
+                    <dd
+                      className={`${D} mt-1 text-4xl font-semibold text-slate-900`}
+                    >
+                      {report.officeDays}
+                    </dd>
+                  </div>
+
+                  <div className="lg:px-5">
+                    <dt className="flex items-center gap-2 text-sm text-slate-500">
+                      <span className="h-2.5 w-2.5 rounded-full bg-sky-500" />
+                      WFH
+                    </dt>
+                    <dd
+                      className={`${D} mt-1 text-4xl font-semibold text-slate-900`}
+                    >
+                      {report.wfhDays}
+                    </dd>
+                  </div>
 
                   <div className="lg:pl-5">
                     <dt className="flex items-center gap-2 text-sm text-slate-500">
